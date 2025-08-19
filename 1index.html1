@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A1i.khan - Premium Menswear</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- 3D Graphics Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        /* Custom styles for typography and theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #121212; /* Dark charcoal background */
+            color: #e5e7eb; /* Light gray text */
+        }
+        .font-serif {
+            font-family: 'Playfair Display', serif;
+        }
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ffffff;
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        .btn {
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background-color: #ffffff;
+            color: #121212;
+        }
+        .btn-primary:hover {
+            background-color: #e5e7eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(255,255,255,0.1);
+        }
+        .btn-secondary {
+            background-color: transparent;
+            color: #ffffff;
+            border: 1px solid #ffffff;
+        }
+        .btn-secondary:hover {
+            background-color: #ffffff;
+            color: #121212;
+        }
+        .product-card:hover .product-image {
+            transform: scale(1.05);
+        }
+        .product-card:hover .product-actions {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .product-image {
+            transition: transform 0.4s ease;
+        }
+        .product-actions {
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-content {
+            background-color: #1a1a1a;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+        }
+
+        /* Shopping Cart Styles */
+        #cart-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 49;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        #cart-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        #cart-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            background-color: #1a1a1a;
+            z-index: 50;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+        #cart-panel.active {
+            transform: translateX(0);
+        }
+        
+        /* 3D Hero Canvas */
+        #hero-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <!-- Main Site Content -->
+    <div id="main-content">
+        <!-- Announcement Bar -->
+        <div class="bg-black text-white text-center py-2.5 text-sm font-medium">
+            Free Shipping On Orders Over $100
+        </div>
+
+        <!-- Header -->
+        <header class="bg-black/80 backdrop-blur-lg sticky top-0 z-40 border-b border-gray-800">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Mobile Menu Button -->
+                    <div class="md:hidden">
+                        <button id="mobile-menu-button" class="p-2 rounded-md text-gray-300 hover:text-white hover:bg-gray-800">
+                            <i data-feather="menu" class="h-6 w-6"></i>
+                        </button>
+                    </div>
+
+                    <!-- Logo -->
+                    <div class="flex-shrink-0 flex items-center justify-center md:justify-start">
+                        <a href="#" class="text-2xl font-serif font-bold tracking-wider text-white">A1i.khan</a>
+                    </div>
+
+                    <!-- Desktop Navigation -->
+                    <nav class="hidden md:flex md:space-x-8">
+                        <a href="#home" class="nav-link text-gray-300 hover:text-white font-medium">Home</a>
+                        <a href="#new-arrivals" class="nav-link text-gray-300 hover:text-white font-medium">Shop</a>
+                        <a href="#new-arrivals" class="nav-link text-gray-300 hover:text-white font-medium">New Arrivals</a>
+                        <a href="#collections" class="nav-link text-gray-300 hover:text-white font-medium">Collections</a>
+                        <a href="#contact" class="nav-link text-gray-300 hover:text-white font-medium">Contact</a>
+                    </nav>
+
+                    <!-- Header Icons -->
+                    <div class="flex items-center space-x-4">
+                        <a href="#" class="text-gray-300 hover:text-white"><i data-feather="search" class="h-5 w-5"></i></a>
+                        <div id="auth-container">
+                            <!-- This will be dynamically filled based on auth state -->
+                        </div>
+                        <button id="cart-toggle-button" class="relative text-gray-300 hover:text-white">
+                            <i data-feather="shopping-bag" class="h-5 w-5"></i>
+                            <span id="cart-count" class="absolute -top-2 -right-2 bg-white text-black text-xs rounded-full h-4 w-4 flex items-center justify-center">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Menu -->
+            <div id="mobile-menu" class="md:hidden hidden bg-gray-900">
+                <nav class="px-2 pt-2 pb-4 space-y-1 sm:px-3">
+                    <a href="#home" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800">Home</a>
+                    <a href="#new-arrivals" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800">Shop</a>
+                    <a href="#new-arrivals" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800">New Arrivals</a>
+                    <a href="#collections" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800">Collections</a>
+                    <a href="#contact" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800">Contact</a>
+                </nav>
+            </div>
+        </header>
+
+        <main>
+            <!-- 3D Hero Section -->
+            <section id="home" class="relative bg-black h-[600px] md:h-screen overflow-hidden">
+                <canvas id="hero-canvas"></canvas>
+                <div class="absolute inset-0 z-10 flex items-center justify-center">
+                    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center">
+                            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-4">
+                                Superior Craftsmanship, <br>Modern Menswear.
+                            </h1>
+                            <p class="text-lg text-gray-300 mb-8 max-w-lg mx-auto">
+                                Discover our new collection of essential menswear, built for the discerning gentleman.
+                            </p>
+                            <a href="#new-arrivals" class="btn btn-primary py-3 px-8 rounded-full text-lg font-semibold inline-block">Shop The Collection</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Featured Categories -->
+            <section id="collections" class="py-20 bg-gray-900">
+                 <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <h2 class="font-serif text-3xl font-bold text-white">Shop by Category</h2>
+                        <p class="text-gray-400 mt-2">Explore our curated selections for men.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/374151/d1d5db?text=Suits" alt="Suits" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center"><h3 class="text-white text-2xl font-semibold font-serif">Suits</h3></div><a href="#" class="absolute inset-0"></a></div>
+                        <div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/4b5563/d1d5db?text=Shirts" alt="Shirts" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center"><h3 class="text-white text-2xl font-semibold font-serif">Shirts</h3></div><a href="#" class="absolute inset-0"></a></div>
+                        <div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/1f2937/d1d5db?text=Outerwear" alt="Outerwear" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center"><h3 class="text-white text-2xl font-semibold font-serif">Outerwear</h3></div><a href="#" class="absolute inset-0"></a></div>
+                        <div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/111827/d1d5db?text=Accessories" alt="Accessories" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center"><h3 class="text-white text-2xl font-semibold font-serif">Accessories</h3></div><a href="#" class="absolute inset-0"></a></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- New Arrivals Section -->
+            <section id="new-arrivals" class="py-20 bg-black">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <h2 class="font-serif text-3xl font-bold text-white">New Arrivals</h2>
+                        <p class="text-gray-400 mt-2">The latest styles for the modern man.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="product-card group relative" data-id="1" data-name="Italian Wool Blazer" data-price="450.00" data-image="https://placehold.co/400x500/312e81/c7d2fe?text=Product+1"><div class="relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/312e81/c7d2fe?text=Product+1" alt="Product 1" class="product-image w-full h-auto object-cover"><div class="absolute inset-x-0 bottom-0 bg-black/80 backdrop-blur-sm p-4 product-actions"><button class="add-to-cart-btn btn btn-primary w-full py-2 rounded-md font-semibold">Add to Bag</button></div><span class="absolute top-3 left-3 bg-gray-800 text-white text-xs font-semibold px-2 py-1 rounded-full">New</span></div><div class="mt-4 text-center"><h3 class="text-gray-200 font-medium">Italian Wool Blazer</h3><p class="text-gray-400 mt-1">$450.00</p></div></div>
+                        <div class="product-card group relative" data-id="2" data-name="Merino Wool Sweater" data-price="180.00" data-image="https://placehold.co/400x500/581c87/f3e8ff?text=Product+2"><div class="relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/581c87/f3e8ff?text=Product+2" alt="Product 2" class="product-image w-full h-auto object-cover"><div class="absolute inset-x-0 bottom-0 bg-black/80 backdrop-blur-sm p-4 product-actions"><button class="add-to-cart-btn btn btn-primary w-full py-2 rounded-md font-semibold">Add to Bag</button></div></div><div class="mt-4 text-center"><h3 class="text-gray-200 font-medium">Merino Wool Sweater</h3><p class="text-gray-400 mt-1">$180.00</p></div></div>
+                        <div class="product-card group relative" data-id="3" data-name="Classic Oxford Shirt" data-price="95.00" data-image="https://placehold.co/400x500/14532d/bbf7d0?text=Product+3"><div class="relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/14532d/bbf7d0?text=Product+3" alt="Product 3" class="product-image w-full h-auto object-cover"><div class="absolute inset-x-0 bottom-0 bg-black/80 backdrop-blur-sm p-4 product-actions"><button class="add-to-cart-btn btn btn-primary w-full py-2 rounded-md font-semibold">Add to Bag</button></div><span class="absolute top-3 right-3 bg-red-500 text-white text-xs font-semibold px-2 py-1 rounded-full">Sale</span></div><div class="mt-4 text-center"><h3 class="text-gray-200 font-medium">Classic Oxford Shirt</h3><p class="text-gray-400 mt-1"><span class="line-through text-gray-500">$120.00</span> $95.00</p></div></div>
+                        <div class="product-card group relative" data-id="4" data-name="Leather Briefcase" data-price="350.00" data-image="https://placehold.co/400x500/831843/fce7f3?text=Product+4"><div class="relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x500/831843/fce7f3?text=Product+4" alt="Product 4" class="product-image w-full h-auto object-cover"><div class="absolute inset-x-0 bottom-0 bg-black/80 backdrop-blur-sm p-4 product-actions"><button class="add-to-cart-btn btn btn-primary w-full py-2 rounded-md font-semibold">Add to Bag</button></div></div><div class="mt-4 text-center"><h3 class="text-gray-200 font-medium">Leather Briefcase</h3><p class="text-gray-400 mt-1">$350.00</p></div></div>
+                    </div>
+                    <div class="text-center mt-12"><a href="#new-arrivals" class="btn btn-secondary py-3 px-8 rounded-full text-lg font-semibold">View All Products</a></div>
+                </div>
+            </section>
+
+            <!-- Brand Story Section -->
+            <section class="bg-gray-900 py-20">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8"><div class="flex flex-col md:flex-row items-center gap-12"><div class="md:w-1/2"><img src="https://placehold.co/600x450/1f2937/e5e7eb?text=Our+Workshop" alt="Menswear Workshop" class="rounded-lg shadow-xl w-full"></div><div class="md:w-1/2 text-center md:text-left"><h2 class="font-serif text-3xl font-bold text-white">Engineered for Life</h2><p class="mt-4 text-gray-400 leading-relaxed">At A1i.khan, we believe in creating more than just clothing. We engineer timeless pieces for the modern man, crafted with an unwavering commitment to quality, sustainability, and ethical production. Each garment is a testament to thoughtful design and superior craftsmanship.</p><a href="#" class="mt-6 inline-block text-white font-semibold group">Learn Our Story<span class="block max-w-0 group-hover:max-w-full transition-all duration-300 h-0.5 bg-white"></span></a></div></div></div>
+            </section>
+
+            <!-- Social/Influencer Section -->
+            <section class="py-20 bg-black">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center mb-12"><h2 class="font-serif text-3xl font-bold text-white">As Seen On</h2><p class="text-gray-400 mt-2">Follow our journey @a1ikhan</p></div><div class="grid grid-cols-2 md:grid-cols-4 gap-4"><div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x400/7f1d1d/fecaca?text=@dappergent" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-colors duration-300 flex items-center justify-center"><i data-feather="instagram" class="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 h-8 w-8"></i></div></div><div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x400/7c2d12/fed7aa?text=@urbanstyle" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-colors duration-300 flex items-center justify-center"><i data-feather="instagram" class="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 h-8 w-8"></i></div></div><div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x400/166534/bbf7d0?text=@mensfashion" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-colors duration-300 flex items-center justify-center"><i data-feather="instagram" class="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 h-8 w-8"></i></div></div><div class="group relative overflow-hidden rounded-lg"><img src="https://placehold.co/400x400/1e3a8a/bfdbfe?text=@thegentleman" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"><div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-colors duration-300 flex items-center justify-center"><i data-feather="instagram" class="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 h-8 w-8"></i></div></div></div></div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer id="contact" class="bg-black text-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-16"><div class="grid grid-cols-1 md:grid-cols-4 gap-8"><div class="col-span-1 md:col-span-1"><h3 class="text-xl font-serif font-bold mb-4">A1i.khan</h3><p class="text-gray-400">Timeless menswear for the modern individual.</p></div><div><h4 class="font-semibold mb-4">Shop</h4><ul class="space-y-2"><li><a href="#" class="text-gray-400 hover:text-white">New Arrivals</a></li><li><a href="#" class="text-gray-400 hover:text-white">Best Sellers</a></li><li><a href="#" class="text-gray-400 hover:text-white">Suits & Blazers</a></li><li><a href="#" class="text-gray-400 hover:text-white">Outerwear</a></li></ul></div><div><h4 class="font-semibold mb-4">Support</h4><ul class="space-y-2"><li><a href="#" class="text-gray-400 hover:text-white">Contact Us</a></li><li><a href="#" class="text-gray-400 hover:text-white">FAQ</a></li><li><a href="#" class="text-gray-400 hover:text-white">Shipping & Returns</a></li><li><a href="#" class="text-gray-400 hover:text-white">Size Guide</a></li></ul></div><div><h4 class="font-semibold mb-4">Join Our Newsletter</h4><p class="text-gray-400 mb-4">Get 10% off your first order and early access to new arrivals.</p><form class="flex"><input type="email" placeholder="Your email" class="w-full px-4 py-2 rounded-l-md bg-gray-800 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-white/50 text-white"><button type="submit" class="bg-white text-black px-4 py-2 rounded-r-md font-semibold hover:bg-gray-200">Subscribe</button></form></div></div><div class="mt-12 border-t border-gray-800 pt-8 flex flex-col sm:flex-row justify-between items-center"><p class="text-gray-500">&copy; 2024 A1i.khan Menswear. All Rights Reserved.</p><div class="flex space-x-4 mt-4 sm:mt-0"><a href="#" class="text-gray-500 hover:text-white"><i data-feather="twitter"></i></a><a href="#" class="text-gray-500 hover:text-white"><i data-feather="instagram"></i></a><a href="#" class="text-gray-500 hover:text-white"><i data-feather="facebook"></i></a></div></div></div>
+        </footer>
+    </div>
+    
+    <!-- Shopping Cart Panel -->
+    <div id="cart-overlay"></div>
+    <div id="cart-panel">
+        <div class="flex items-center justify-between p-4 border-b border-gray-700">
+            <h2 class="text-xl font-serif font-semibold text-white">Your Bag</h2>
+            <button id="close-cart-btn" class="text-gray-400 hover:text-white">
+                <i data-feather="x" class="h-6 w-6"></i>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-grow p-4 overflow-y-auto"></div>
+        <div class="p-4 border-t border-gray-700">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-lg font-medium text-gray-300">Subtotal</span>
+                <span id="cart-subtotal" class="text-lg font-bold text-white">$0.00</span>
+            </div>
+            <button class="w-full btn btn-primary py-3 rounded-md font-semibold">Proceed to Checkout</button>
+        </div>
+    </div>
+
+    <!-- Auth Modals -->
+    <div id="auth-modal-overlay" class="modal-overlay">
+        <div id="login-modal" class="modal-content">
+            <button class="close-modal-btn absolute top-4 right-4 text-gray-400 hover:text-white"><i data-feather="x"></i></button>
+            <h2 class="font-serif text-2xl text-white text-center mb-6">Welcome Back</h2>
+            <form id="login-form">
+                <div class="mb-4"><input type="email" id="login-email" placeholder="Email" class="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-white/50" required></div>
+                <div class="mb-6"><input type="password" id="login-password" placeholder="Password" class="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-white/50" required></div>
+                <button type="submit" class="w-full btn btn-primary py-2 rounded-md font-semibold">Login</button>
+                <p class="text-center text-sm text-gray-400 mt-4">Don't have an account? <a href="#" id="show-signup" class="font-semibold text-white hover:underline">Sign Up</a></p>
+            </form>
+        </div>
+        <div id="signup-modal" class="modal-content hidden">
+            <button class="close-modal-btn absolute top-4 right-4 text-gray-400 hover:text-white"><i data-feather="x"></i></button>
+            <h2 class="font-serif text-2xl text-white text-center mb-6">Create Account</h2>
+            <form id="signup-form">
+                <div class="mb-4"><input type="email" id="signup-email" placeholder="Email" class="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-white/50" required></div>
+                <div class="mb-4"><input type="password" id="signup-password" placeholder="Password" class="w-full bg-gray-800 border border-gray-700 rounded-md px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-white/50" required></div>
+                <button type="submit" class="w-full btn btn-primary py-2 rounded-md font-semibold">Create Account</button>
+                <p class="text-center text-sm text-gray-400 mt-4">Already have an account? <a href="#" id="show-login" class="font-semibold text-white hover:underline">Login</a></p>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Your personal Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCZ9stzXJvXUXfeOqQ1QlaLrLTJWfj5Dcc",
+            authDomain: "a1ikhan-store-819a1.firebaseapp.com",
+            projectId: "a1ikhan-store-819a1",
+            storageBucket: "a1ikhan-store-819a1.appspot.com",
+            messagingSenderId: "980418735272",
+            appId: "1:980418735272:web:e567407989ca81d8ed269d",
+            measurementId: "G-J7ZG3E4HH1"
+        };
+
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signOut 
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc 
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            feather.replace();
+
+            // --- 3D Hero Scene ---
+            const scene = new THREE.Scene();
+            const canvas = document.getElementById('hero-canvas');
+            const camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
+            
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+
+            // Create a more interesting shape
+            const geometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: 0xcccccc, 
+                metalness: 0.7, 
+                roughness: 0.2 
+            });
+            const torusKnot = new THREE.Mesh(geometry, material);
+            scene.add(torusKnot);
+
+            // Lighting
+            const pointLight = new THREE.PointLight(0xffffff);
+            pointLight.position.set(20, 20, 20);
+            const ambientLight = new THREE.AmbientLight(0x404040);
+            scene.add(pointLight, ambientLight);
+
+            camera.position.z = 40;
+
+            // Controls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.enableZoom = false;
+
+            // Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+                torusKnot.rotation.x += 0.001;
+                torusKnot.rotation.y += 0.001;
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Handle window resizing
+            window.addEventListener('resize', () => {
+                const heroSection = document.getElementById('home');
+                camera.aspect = heroSection.clientWidth / heroSection.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(heroSection.clientWidth, heroSection.clientHeight);
+            });
+
+
+            // --- UI Elements ---
+            const authContainer = document.getElementById('auth-container');
+            const authModalOverlay = document.getElementById('auth-modal-overlay');
+            const loginModal = document.getElementById('login-modal');
+            const signupModal = document.getElementById('signup-modal');
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+            const showSignupBtn = document.getElementById('show-signup');
+            const showLoginBtn = document.getElementById('show-login');
+            const closeButtons = document.querySelectorAll('.close-modal-btn');
+            
+            // --- Cart Elements ---
+            const cartPanel = document.getElementById('cart-panel');
+            const cartOverlay = document.getElementById('cart-overlay');
+            const cartToggleButton = document.getElementById('cart-toggle-button');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartCountEl = document.getElementById('cart-count');
+            const cartSubtotalEl = document.getElementById('cart-subtotal');
+
+            let cart = [];
+            let currentUser = null;
+
+            // --- Modal Logic ---
+            const openAuthModal = () => authModalOverlay.classList.add('active');
+            const closeAuthModal = () => authModalOverlay.classList.remove('active');
+            
+            showSignupBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                loginModal.classList.add('hidden');
+                signupModal.classList.remove('hidden');
+            });
+
+            showLoginBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                signupModal.classList.add('hidden');
+                loginModal.classList.remove('hidden');
+            });
+            
+            closeButtons.forEach(btn => btn.addEventListener('click', closeAuthModal));
+            authModalOverlay.addEventListener('click', (e) => {
+                if (e.target === authModalOverlay) closeAuthModal();
+            });
+
+            // --- Auth State Management ---
+            onAuthStateChanged(auth, async (user) => {
+                currentUser = user;
+                if (user) {
+                    // User is signed in
+                    authContainer.innerHTML = `<button id="logout-button" title="${user.email}" class="text-gray-300 hover:text-white"><i data-feather="log-out" class="h-5 w-5"></i></button>`;
+                    document.getElementById('logout-button').addEventListener('click', () => signOut(auth));
+                    await fetchCartFromFirestore();
+                    closeAuthModal();
+                } else {
+                    // User is signed out
+                    authContainer.innerHTML = `<button id="login-button" class="text-gray-300 hover:text-white"><i data-feather="user" class="h-5 w-5"></i></button>`;
+                    document.getElementById('login-button').addEventListener('click', openAuthModal);
+                    cart = []; // Clear cart on logout
+                }
+                updateCart();
+                feather.replace();
+            });
+
+            // --- Auth Form Handlers ---
+            signupForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('signup-email').value;
+                const password = document.getElementById('signup-password').value;
+                createUserWithEmailAndPassword(auth, email, password)
+                    .catch(error => console.error("Sign up error:", error.message));
+            });
+
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                signInWithEmailAndPassword(auth, email, password)
+                    .catch(error => console.error("Login error:", error.message));
+            });
+
+            // --- Firestore Cart Functions ---
+            const fetchCartFromFirestore = async () => {
+                if (!currentUser) return;
+                const cartRef = doc(db, 'carts', currentUser.uid);
+                const cartSnap = await getDoc(cartRef);
+                if (cartSnap.exists()) {
+                    cart = cartSnap.data().items || [];
+                } else {
+                    cart = [];
+                }
+                updateCart();
+            };
+
+            const saveCartToFirestore = async () => {
+                if (!currentUser) return;
+                const cartRef = doc(db, 'carts', currentUser.uid);
+                await setDoc(cartRef, { items: cart });
+            };
+
+            // --- Cart Logic ---
+            const openCart = () => { cartPanel.classList.add('active'); cartOverlay.classList.add('active'); };
+            const closeCart = () => { cartPanel.classList.remove('active'); cartOverlay.classList.remove('active'); };
+
+            const updateCart = () => {
+                renderCartItems();
+                updateCartCount();
+                updateCartSubtotal();
+                if (currentUser) {
+                    saveCartToFirestore();
+                }
+            };
+
+            const updateCartCount = () => { cartCountEl.textContent = cart.reduce((sum, item) => sum + item.quantity, 0); };
+            const updateCartSubtotal = () => {
+                const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                cartSubtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+            };
+
+            const renderCartItems = () => {
+                cartItemsContainer.innerHTML = '';
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = '<p class="text-gray-400 text-center">Your bag is empty.</p>';
+                    return;
+                }
+                cart.forEach(item => {
+                    const cartItemEl = document.createElement('div');
+                    cartItemEl.classList.add('flex', 'items-center', 'mb-4');
+                    cartItemEl.innerHTML = `
+                        <img src="${item.image}" alt="${item.name}" class="w-16 h-20 object-cover rounded-md mr-4">
+                        <div class="flex-grow">
+                            <h4 class="font-medium text-white">${item.name}</h4>
+                            <p class="text-gray-400">$${item.price}</p>
+                        </div>
+                        <div class="flex items-center">
+                            <p class="text-white mx-3">${item.quantity}</p>
+                            <button class="remove-item-btn text-gray-500 hover:text-red-500" data-id="${item.id}">
+                                <i data-feather="trash-2" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                    `;
+                    cartItemsContainer.appendChild(cartItemEl);
+                });
+                feather.replace();
+            };
+
+            addToCartButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    if (!currentUser) {
+                        openAuthModal();
+                        return;
+                    }
+                    const productCard = e.target.closest('.product-card');
+                    const id = productCard.dataset.id;
+                    const name = productCard.dataset.name;
+                    const price = parseFloat(productCard.dataset.price);
+                    const image = productCard.dataset.image;
+
+                    const existingItem = cart.find(item => item.id === id);
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        cart.push({ id, name, price, image, quantity: 1 });
+                    }
+                    updateCart();
+                    openCart();
+                });
+            });
+
+            cartItemsContainer.addEventListener('click', (e) => {
+                const removeButton = e.target.closest('.remove-item-btn');
+                if (removeButton) {
+                    const idToRemove = removeButton.dataset.id;
+                    cart = cart.filter(item => item.id !== idToRemove);
+                    updateCart();
+                }
+            });
+
+            cartToggleButton.addEventListener('click', openCart);
+            closeCartBtn.addEventListener('click', closeCart);
+            cartOverlay.addEventListener('click', closeCart);
+        });
+    </script>
+</body>
+</html>
